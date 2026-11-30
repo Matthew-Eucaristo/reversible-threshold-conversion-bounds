@@ -1,0 +1,268 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{Universal Lower Bounds and Tree Characterizations for Minimum Conversion Sets of $f$-Reversible Processes}
+\author{Resolution of the Open Question in Section 6 of Turau (arXiv:2611.37577)}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In \emph{Minimum Conversion Sets of $f$-reversible Processes on Paths} (arXiv:2611.37577, November 2026), Turau proved that every $f$-reversible process on the path $P_n$ satisfies $r_f(P_n) \ge \lceil n/2 \rceil$, characterized the threshold functions with $r_f(P_n) = n$ (with linear-time counting), and asked in Section~6 whether these results extend to trees in which all vertices have threshold $1$ or $2$.
+
+We resolve this open question in three parts:
+\begin{enumerate}
+\item \textbf{Universal lower bound (all graphs, arbitrary positive thresholds):} Using an asymmetric Goles--Olivos Lyapunov functional, we prove that for \emph{every} finite simple graph $G=(V,E)$ on $n$ vertices and \emph{every} threshold function $f: V \to \mathbb{Z}_{\ge 1}$, every conversion set $S \subseteq V$ satisfies
+\[
+  \sum_{v \in S} \min\bigl(f(v),\, \deg_G(v)+1\bigr) \;\ge\; n.
+\]
+In particular, if $f(v) \le k$ for all $v \in V$, then $r_f(G) \ge \lceil n/k \rceil$; for $f: V \to \{1,2\}$ on any graph $G$ (and hence every tree $T$), $r_f(G) \ge \max\bigl(\lceil n/2 \rceil,\, |f^{-1}(1)|\bigr) \ge \lceil n/2 \rceil$. We also derive even/odd-step monotonicity whenever equality holds.
+\item \textbf{Exact characterization and linear-time counting of $r_f(T)=n$ on trees with $f \in \{1,2\}$:} We prove that a tree $T$ ($n \ge 2$) with $f: V(T) \to \{1,2\}$ has $r_f(T)=n$ if and only if (i) every vertex $v$ with $f(v)=2$ and $\deg_T(v) \ge 2$ has a neighbour in $f^{-1}(1)$, and (ii) every connected component of $T[f^{-1}(1)]$ contains a vertex whose entire neighbourhood lies in $f^{-1}(1)$. This generalizes Turau's Theorems~2 and~3, yields an $O(n)$-time 5-state tree DP for counting such $f$, and is sharp to trees (failing on a $7$-vertex unicyclic graph).
+\item \textbf{Extremality of $\lceil n/2 \rceil$ on trees:} While corona trees and subdivided stars attain $r_f(T)=\lceil n/2 \rceil$, every star $S_n$ ($n \ge 4$) satisfies $\min_{f \in \{1,2\}^V} r_f(S_n) = n-2$, showing that the $\lceil n/2 \rceil$ lower bound is not attained by every tree.
+\end{enumerate}
+\end{abstract}
+
+\section{Preliminaries}
+
+Let $G=(V,E)$ be a finite simple graph on $n = |V|$ vertices, with neighbourhood $N_G(v)$ and degree $d(v) = \deg_G(v) = |N_G(v)|$. A \emph{threshold function} is a map $f: V \to \mathbb{Z}_{\ge 1}$. Given an initial configuration $c_0: V \to \{0,1\}$, the synchronous \emph{$f$-reversible process} produces configurations $c_1, c_2, \dots \in \{0,1\}^V$ via
+\[
+  c_{t+1}(v) \;=\; \begin{cases}
+    1 - c_t(v), & \text{if } |\{u \in N_G(v) : c_t(u) \ne c_t(v)\}| \ge f(v), \\
+    c_t(v), & \text{otherwise.}
+  \end{cases}
+\]
+We write $O_t = \{v \in V : c_t(v) = 1\}$ and $Z_t = \{v \in V : c_t(v) = 0\}$. A subset $S \subseteq V$ is a \emph{conversion set} if the trajectory starting from $c_0 = \mathbf{1}_S$ reaches the all-$1$ configuration $\mathbf{1}$ in finitely many rounds, i.e., $c_T = \mathbf{1}$ for some $T \ge 0$. The \emph{minimum conversion set number} is
+\[
+  r_f(G) \;=\; \min\bigl\{|S| : S \subseteq V \text{ is a conversion set for } (G,f)\bigr\}.
+\]
+Note that since $f(v) \ge 1$ for all $v$, $\mathbf{1}$ is a fixed point, and replacing $f(v)$ by $\tilde{f}(v) = \min(f(v), d(v)+1)$ leaves the transition map completely unchanged (a vertex with $f(v) \ge d(v)+1$ never flips).
+
+\section{Universal Weighted Lower Bound}
+
+\begin{lemma}[Linear Threshold Form]\label{lem:linear}
+For any graph $G=(V,E)$, any $f: V \to \mathbb{Z}_{\ge 1}$, and any configuration $c \in \{0,1\}^V$, define
+\[
+  S(c,v) \;:=\; \sum_{u \in N_G(v)} c(u) \;+\; \bigl(2f(v) - d(v) - 1\bigr)\, c(v).
+\]
+Then the successor $c'$ of $c$ satisfies, for every $v \in V$,
+\[
+  c'(v) = 1 \;\Longleftrightarrow\; S(c,v) \ge f(v), \qquad
+  c'(v) = 0 \;\Longleftrightarrow\; S(c,v) \le f(v) - 1.
+\]
+\end{lemma}
+
+\begin{proof}
+Since $S(c,v)$ is an integer, the two equivalences are complementary. If $c(v)=0$, then $S(c,v) = \sum_{u \in N_G(v)} c(u)$ is the number of disagreeing neighbours of $v$, so $v$ flips to $1$ iff $S(c,v) \ge f(v)$. If $c(v)=1$, the number of disagreeing neighbours is $d(v) - \sum_{u \in N_G(v)} c(u)$, so $v$ stays $1$ iff $d(v) - \sum_{u \in N_G(v)} c(u) \le f(v) - 1$, which rearranges to
+\[
+  \sum_{u \in N_G(v)} c(u) + (2f(v) - d(v) - 1) \;\ge\; f(v),
+\]
+i.e., $S(c,v) \ge f(v)$.
+\end{proof}
+
+\begin{theorem}[Universal Lower Bound]\label{thm:universal}
+Let $G=(V,E)$ be any finite simple graph on $n$ vertices and let $f: V \to \mathbb{Z}_{\ge 1}$. Every conversion set $S \subseteq V$ of $(G,f)$ satisfies
+\[
+  \sum_{v \in S} \min\bigl(f(v),\, \deg_G(v)+1\bigr) \;\ge\; n.
+\]
+\end{theorem}
+
+\begin{proof}
+Replacing $f(v)$ by $\min(f(v), d(v)+1)$ does not change the process, so we prove $\sum_{v \in O_0} f(v) \ge n$ for any $f: V \to \mathbb{Z}_{\ge 1}$. For any pair $x, y \in \{0,1\}^V$, define the symmetric bilinear-plus-linear functional
+\[
+  L_0(x,y) \;:=\; \sum_{uv \in E} \bigl(x(u)y(v) + x(v)y(u)\bigr)
+    + \sum_{v \in V} \bigl(2f(v) - d(v) - 1\bigr)\, x(v)y(v)
+    - \sum_{v \in V} f(v)\bigl(x(v) + y(v)\bigr).
+\]
+Clearly $L_0(x,y) = L_0(y,x)$. Grouping the terms containing $y(v)$ gives the factored identity
+\begin{equation}\label{eq:factor}
+  L_0(x,y) \;=\; -\sum_{v \in V} f(v)\, x(v) \;+\; \sum_{v \in V} y(v)\,\bigl(S(x,v) - f(v)\bigr).
+\end{equation}
+Let $c_0, c_1, \dots, c_T = \mathbf{1}$ be a converging trajectory (with $c_{T+1} = \mathbf{1}$). For every $t \ge 1$, symmetry $L_0(c_{t-1}, c_t) = L_0(c_t, c_{t-1})$ and \eqref{eq:factor} yield
+\begin{equation}\label{eq:diff}
+  L_0(c_t, c_{t+1}) - L_0(c_{t-1}, c_t) \;=\; \sum_{v \in V} \bigl(c_{t+1}(v) - c_{t-1}(v)\bigr)\bigl(S(c_t, v) - f(v)\bigr).
+\end{equation}
+By Lemma~\ref{lem:linear}, for each $v \in V$:
+\begin{itemize}
+\item if $c_{t+1}(v) = c_{t-1}(v)$, the summand is $0$;
+\item if $c_{t+1}(v) = 1$ and $c_{t-1}(v) = 0$, then $S(c_t, v) - f(v) \ge 0$, so the summand is $\ge 0$;
+\item if $c_{t+1}(v) = 0$ and $c_{t-1}(v) = 1$, then $S(c_t, v) - f(v) \le -1$, so the summand is $\ge 1 > 0$.
+\end{itemize}
+Hence $L_0(c_t, c_{t+1}) \ge L_0(c_{t-1}, c_t)$ for all $t \ge 1$, and therefore $L_0(c_0, c_1) \le L_0(\mathbf{1}, \mathbf{1})$.
+
+At $t = T$, we have $S(\mathbf{1}, v) = d(v) + (2f(v) - d(v) - 1) = 2f(v) - 1$, so \eqref{eq:factor} gives
+\[
+  L_0(\mathbf{1}, \mathbf{1}) \;=\; -\sum_{v \in V} f(v) + \sum_{v \in V} (f(v) - 1) \;=\; -n.
+\]
+At $t = 0$, Lemma~\ref{lem:linear} ensures $c_1(v)(S(c_0,v) - f(v)) \ge 0$ for every $v \in V$, so \eqref{eq:factor} gives
+\[
+  -\sum_{v \in O_0} f(v) \;\le\; L_0(c_0, c_1) \;\le\; L_0(\mathbf{1}, \mathbf{1}) \;=\; -n,
+\]
+whence $\sum_{v \in O_0} f(v) \ge n$.
+\end{proof}
+
+\begin{corollary}[Resolution of Turau's Open Question on Theorem~1]\label{cor:half}
+Let $G=(V,E)$ be any finite simple graph on $n$ vertices.
+\begin{enumerate}
+\item If $f(v) \le k$ for all $v \in V$, then $r_f(G) \ge \lceil n/k \rceil$.
+\item In particular, if $f: V \to \{1,2\}$ (on any graph $G$, and hence on any tree $T$), then
+\[
+  r_f(G) \;\ge\; \max\Bigl(\bigl\lceil n/2 \bigr\rceil,\; \bigl|f^{-1}(1)\bigr|\Bigr) \;\ge\; \bigl\lceil n/2 \bigr\rceil.
+\]
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+Part~(1) is immediate from $k|S| \ge \sum_{v \in S} f(v) \ge n$. For Part~(2), write $n_1 = |f^{-1}(1)|$ and $n_2 = |f^{-1}(2)| = n - n_1$. For any conversion set $S$,
+\[
+  n \;\le\; \sum_{v \in S} f(v) \;=\; |S| + |S \cap f^{-1}(2)| \;\le\; |S| + n_2,
+\]
+so $|S| \ge n - n_2 = n_1$. Together with Part~(1) for $k=2$, this yields $r_f(G) \ge \max(\lceil n/2 \rceil, n_1)$.
+\end{proof}
+
+\begin{remark}
+Theorem~\ref{thm:universal} also explains Turau's star example $S_n$ with $f(c)=n-1$ and $f(\ell)=1$ for all leaves: any conversion set $S$ satisfies $\sum_{v \in S} f(v) \ge n$, which allows $|S|=2$ precisely because $(n-1)+1=n$.
+\end{remark}
+
+\begin{corollary}[Equality Rigidity]\label{cor:rigidity}
+If a conversion set $S$ attains equality $\sum_{v \in S} f(v) = n$ (for instance, when $n$ is even, $f: V \to \{1,2\}$, and $|S|=n/2$), then the trajectory $c_0, c_1, \dots, c_T = \mathbf{1}$ satisfies:
+\begin{enumerate}
+\item $c_{t-1}(v) \le c_{t+1}(v)$ for every $v \in V$ and every $t \ge 1$ (even- and odd-step monotonicity);
+\item $S(c_0, v) = f(v)$ for every $v \in O_1$.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+When $\sum_{v \in O_0} f(v) = n$, every inequality in the chain $-\sum_{v \in O_0} f(v) \le L_0(c_0,c_1) \le \dots \le L_0(\mathbf{1},\mathbf{1}) = -n$ is an equality. Thus $c_1(v)(S(c_0,v)-f(v)) = 0$ for all $v$, giving~(2), and every summand of \eqref{eq:diff} is $0$, ruling out $(c_{t-1}(v), c_{t+1}(v)) = (1,0)$ and giving~(1).
+\end{proof}
+
+\section{Exact Characterization and Linear-Time Counting of $r_f(T)=n$ on Trees}
+
+\begin{lemma}[One-Step Characterization of $r_f(G) < n$]\label{lem:onestep}
+For any graph $G=(V,E)$ and any $f: V \to \mathbb{Z}_{\ge 1}$, we have $r_f(G) < n$ if and only if there exists a non-empty subset $Z \subseteq V$ such that
+\begin{equation}\label{eq:Zcond}
+  \forall u \in V \setminus Z,\;\; |N_G(u) \cap Z| \le f(u) - 1, \qquad\text{and}\qquad
+  \forall v \in Z,\;\; |N_G(v) \setminus Z| \ge f(v).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+If $Z \ne \emptyset$ satisfies \eqref{eq:Zcond}, then $S = V \setminus Z$ has size $< n$ and converts $G$ to $\mathbf{1}$ in one round. Conversely, if $r_f(G) < n$, let $c_0 \to \dots \to c_{T-1} \to c_T = \mathbf{1}$ be a converging trajectory with $T \ge 1$ minimal; then $Z = Z_{T-1} \ne \emptyset$ satisfies \eqref{eq:Zcond}.
+\end{proof}
+
+\begin{theorem}[Characterization of $r_f(T)=n$ on Trees]\label{thm:trees_n}
+Let $T=(V,E)$ be a tree on $n \ge 2$ vertices and let $f: V \to \{1,2\}$. Then $r_f(T) = n$ if and only if both of the following hold:
+\begin{enumerate}
+\item[(No A)] Every vertex $v \in V$ with $f(v) = 2$ and $\deg_T(v) \ge 2$ has at least one neighbour $u \in N_T(v)$ with $f(u) = 1$.
+\item[(No B)] Every connected component $C$ of the induced forest $T[f^{-1}(1)]$ contains at least one \emph{interior $1$-vertex}, i.e., a vertex $x \in C$ such that $N_T(x) \subseteq f^{-1}(1)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+We show $r_f(T) < n$ iff either (No~A) or (No~B) fails.
+
+($\Leftarrow$) If (No~A) fails at a vertex $v$ ($f(v)=2$, $\deg_T(v) \ge 2$, $N_T(v) \subseteq f^{-1}(2)$), then $Z = \{v\}$ satisfies \eqref{eq:Zcond}: every $u \in N_T(v)$ has $f(u)=2$ and $|N_T(u) \cap Z| = 1 \le f(u)-1$, while $|N_T(v) \setminus Z| = \deg_T(v) \ge 2 = f(v)$.
+If (No~B) fails at a connected component $C$ of $T[f^{-1}(1)]$, then $Z = C$ satisfies \eqref{eq:Zcond}: every $v \in C$ has $f(v)=1$ and at least one neighbour outside $C$, while every $u \in N_T(C)$ satisfies $f(u)=2$ (by maximality of $C$) and $|N_T(u) \cap C| = 1$ (since $T$ is a tree and $C$ is connected). By Lemma~\ref{lem:onestep}, $r_f(T) < n$.
+
+($\Rightarrow$) Suppose $r_f(T) < n$. By Lemma~\ref{lem:onestep}, there exists a non-empty subset $Z \subseteq V$ satisfying \eqref{eq:Zcond}. Choose a non-empty \emph{connected} subtree $K \subseteq T$ satisfying \eqref{eq:Zcond} of minimum cardinality $|K|$ (such a $K$ exists: any connected component $K$ of $T[Z]$ still satisfies \eqref{eq:Zcond}, because every $u \in N_T(K)$ lies in $V \setminus Z$ and satisfies $|N_T(u) \cap K| \le |N_T(u) \cap Z| \le f(u)-1$, while every $v \in K$ has $N_T(v) \setminus K = N_T(v) \setminus Z$).
+
+First, notice that if $K$ contains a vertex $v$ with $f(v) = 2$ and $|K| \ge 2$, then let $K'$ be any connected component of $K - v$. We claim $K'$ also satisfies \eqref{eq:Zcond}:
+\begin{itemize}
+\item Every $x \in K'$ satisfies $|N_T(x) \setminus K'| \ge |N_T(x) \setminus K| \ge f(x)$.
+\item Every $u \in N_T(K') \subseteq N_T(K) \cup \{v\}$ has $f(u) = 2$ (for $u \in N_T(K)$, \eqref{eq:Zcond} forbids $f(u)=1$; and $f(v)=2$), and since $T$ is a tree and $K'$ is connected, $|N_T(u) \cap K'| = 1 \le f(u) - 1$.
+\end{itemize}
+This contradicts the minimality of $|K|$. Hence either $|K|=1$ with $K = \{v\}$ and $f(v) = 2$, or $K \subseteq f^{-1}(1)$.
+\begin{itemize}
+\item If $K = \{v\}$ with $f(v) = 2$, then \eqref{eq:Zcond} gives $\deg_T(v) = |N_T(v) \setminus K| \ge 2$ and $N_T(v) \subseteq f^{-1}(2)$, so (No~A) fails.
+\item If $K \subseteq f^{-1}(1)$, then every $u \in N_T(K)$ must have $f(u) = 2$ by \eqref{eq:Zcond}; hence $K$ is a full connected component of $T[f^{-1}(1)]$, and \eqref{eq:Zcond} ensures every $v \in K$ has a neighbour outside $K$ (in $f^{-1}(2)$), so (No~B) fails. \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{corollary}[Linear-Time Recognition and Counting]\label{cor:tree_dp}
+For any tree $T$ on $n \ge 2$ vertices:
+\begin{enumerate}
+\item Deciding whether $r_f(T) = n$ for a given $f: V(T) \to \{1,2\}$ takes $O(n)$ time.
+\item The number of threshold functions $f: V(T) \to \{1,2\}$ with $r_f(T) = n$ can be computed in $O(n)$ arithmetic operations via a $5$-state bottom-up tree dynamic program.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+Part~(1) follows immediately from Theorem~\ref{thm:trees_n} by checking degrees and running BFS on $T[f^{-1}(1)]$. For Part~(2), root $T$ at an arbitrary vertex $r$. For each $v \in V(T)$ with subtree $T_v$, track the number of valid assignments $f|_{T_v}$ (satisfying (No~A) and (No~B) for all vertices/components internal to $T_v$) in five mutually exclusive states:
+\begin{itemize}
+\item $\mathrm{dp}_{2,\mathrm{sat}}(v)$: $f(v)=2$, and either $\deg_T(v)=1$ or $v$ has a child with $f=1$;
+\item $\mathrm{dp}_{2,\mathrm{need}}(v)$: $f(v)=2$, $\deg_T(v) \ge 2$, and all children of $v$ have $f=2$ (requires $f(p(v))=1$);
+\item $\mathrm{dp}_{1,\mathrm{done}}(v)$: $f(v)=1$, and the $1$-component of $v$ in $T_v$ already contains an interior $1$-vertex $x \in T_v \setminus \{v\}$;
+\item $\mathrm{dp}_{1,\mathrm{pure}}(v)$: $f(v)=1$, all children of $v$ have $f=1$, and none is in state $(1,\mathrm{done})$ (valid iff $v=r$ or $f(p(v))=1$, in which case $v$ itself becomes an interior $1$-vertex);
+\item $\mathrm{dp}_{1,\mathrm{need}}(v)$: $f(v)=1$, at least one child has $f=2$, and none is in state $(1,\mathrm{done})$ (requires $f(p(v))=1$, and still needs an interior $1$-vertex above $v$).
+\end{itemize}
+For a vertex $v$ with children $c_1, \dots, c_k$, set $A(c) = \mathrm{dp}_{2,\mathrm{sat}}(c) + \mathrm{dp}_{2,\mathrm{need}}(c)$, $B(c) = \mathrm{dp}_{1,\mathrm{done}}(c) + \mathrm{dp}_{1,\mathrm{pure}}(c)$, and $C(c) = \mathrm{dp}_{1,\mathrm{need}}(c)$. Then:
+\begin{align*}
+  P_{\mathrm{all}} &= \prod_{i=1}^k \bigl(\mathrm{dp}_{2,\mathrm{sat}}(c_i) + \mathrm{dp}_{1,\mathrm{done}}(c_i)\bigr), &
+  P_{\mathrm{no1}} &= \prod_{i=1}^k \mathrm{dp}_{2,\mathrm{sat}}(c_i),
+\end{align*}
+giving $(\mathrm{dp}_{2,\mathrm{sat}}(v), \mathrm{dp}_{2,\mathrm{need}}(v)) = (P_{\mathrm{all}}, 0)$ if $\deg_T(v) \le 1$ and $(P_{\mathrm{all}} - P_{\mathrm{no1}}, P_{\mathrm{no1}})$ if $\deg_T(v) \ge 2$; and
+\begin{align*}
+  \mathrm{dp}_{1,\mathrm{done}}(v) &= \prod_{i=1}^k (A(c_i)+B(c_i)+C(c_i)) - \prod_{i=1}^k (A(c_i)+C(c_i)), \\
+  \mathrm{dp}_{1,\mathrm{pure}}(v) &= \prod_{i=1}^k C(c_i), \qquad
+  \mathrm{dp}_{1,\mathrm{need}}(v) = \prod_{i=1}^k (A(c_i)+C(c_i)) - \prod_{i=1}^k C(c_i).
+\end{align*}
+The total count is $\mathrm{dp}_{2,\mathrm{sat}}(r) + \mathrm{dp}_{1,\mathrm{done}}(r) + \mathrm{dp}_{1,\mathrm{pure}}(r)$, computed in $O(\sum_v \deg_T(v)) = O(n)$ arithmetic operations.
+\end{proof}
+
+\begin{proposition}[Sharpness of the Tree Hypothesis]\label{prop:unicyclic}
+Neither direction of Theorem~\ref{thm:trees_n} extends verbatim to graphs with cycles:
+\begin{enumerate}
+\item On the triangle $C_3 = \{v,x,y\}$ with $f(v)=2$ and $f(x)=f(y)=1$, condition (No~B) fails on $C=\{x,y\}$, yet $r_f(C_3) = 3 = n$ (no non-empty $Z$ satisfies \eqref{eq:Zcond}, because $v$ has two neighbours in $\{x,y\}$).
+\item Even if (No~B) is strengthened to require every $u \in N_G(C)$ to have a \emph{unique} neighbour in $C$, let $G$ be the $7$-vertex unicyclic graph formed by a triangle $\{v,x,y\}$ ($f(v)=2$, $f(x)=f(y)=1$) with two $f=2$ leaves attached to $v$ and one $f=2$ leaf attached to each of $x,y$. Then $(G,f)$ satisfies both (No~A) and the strengthened condition (No~B'), yet $Z = \{v,x,y\}$ satisfies \eqref{eq:Zcond} and $S = V \setminus Z$ converts $G$ in one round ($r_f(G) \le 4 < 7$).
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) Any non-empty $Z \subseteq V(C_3)$ satisfying \eqref{eq:Zcond} cannot have a $1$-vertex in $V \setminus Z$ adjacent to $Z$, so if $Z$ intersects $\{x,y\}$ then $\{x,y\} \subseteq Z$. Since $Z \ne V(C_3)$ is required for $r_f < 3$, either $Z = \{v\}$ (then $x \in V \setminus Z$ has $f(x)=1$ and a neighbour in $Z$, violating \eqref{eq:Zcond}) or $Z = \{x,y\}$ (then $v \in V \setminus Z$ has $|N(v) \cap Z| = 2 > f(v)-1$, violating \eqref{eq:Zcond}). Hence $r_f(C_3) = 3$.
+
+(2) The unique vertex with $f=2$ and degree $\ge 2$ is $v$, which has $1$-neighbours $x,y$, so (No~A) holds. The unique $1$-component is $C = \{x,y\}$, and $v \in N_G(C)$ has two neighbours in $C$, so (No~B') holds. However, for $Z = \{v,x,y\}$, every $u \in V \setminus Z$ is a leaf with $f(u)=2$ and $|N_G(u) \cap Z| = 1 \le 1$, while $v$ has $2$ neighbours in $V \setminus Z$ and $x,y$ each have $1$ neighbour in $V \setminus Z$; thus \eqref{eq:Zcond} holds and $S = V \setminus Z$ converts $G$ in one round.
+\end{proof}
+
+\section{Tightness and Obstructions for $r_f(T) = \lceil n/2 \rceil$ on Trees}
+
+\begin{theorem}[Tightness and Star Obstruction]\label{thm:tight_star}
+\leavevmode
+\begin{enumerate}
+\item \textbf{Tightness on non-path trees:} For every tree $T_0$ on $m \ge 1$ vertices, the corona tree $T = T_0 \circ K_1$ on $n = 2m$ vertices satisfies $r_f(T) = n/2$ when $f|_{V(T_0)} \equiv 2$ and $f|_{V(T)\setminus V(T_0)} \equiv 1$. For every $k \ge 1$, the subdivided star $S_{k,2}$ on $n = 2k+1$ vertices (center $c$, $k$ paths $c - m_i - \ell_i$) satisfies $r_f(S_{k,2}) = (n+1)/2$ when $f(m_i)=2$ and $f(c)=f(\ell_i)=1$.
+\item \textbf{Star obstruction:} For every star $S_n$ with $n \ge 4$ vertices and every $f: V(S_n) \to \{1,2\}$,
+\[
+  r_f(S_n) \;\ge\; n - 2,
+\]
+with equality if and only if $f(c)=2$ and exactly one leaf has threshold $1$. In particular, for all $n \ge 6$, $\min_{f \in \{1,2\}^V} r_f(S_n) = n - 2 > \lceil n/2 \rceil$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) On $T_0 \circ K_1$, starting with $S = V(T_0)$ (size $m=n/2$), every $u \in V(T_0)$ has exactly one leaf neighbour in $Z_0$ ($1 < 2 = f(u)$) and stays $1$, while every leaf has one neighbour in $V(T_0)$ ($1 \ge 1$) and flips to $1$ in one round. On $S_{k,2}$, starting with $S = \{c, m_1, \dots, m_k\}$ (size $k+1=(n+1)/2$), $c$ has $0$ zero neighbours and stays $1$, each $m_i$ has $1$ zero neighbour ($\ell_i$) and stays $1$, and each $\ell_i$ has $1$ one neighbour ($m_i$) and flips to $1$ in one round. Lower bounds follow from Corollary~\ref{cor:half}.
+
+(2) Let $S_n$ ($n \ge 4$) have center $c$ and leaf set $L = L_1 \sqcup L_2$, where $L_i = \{\ell \in L : f(\ell) = i\}$. Every $\ell \in L_2$ has $\deg(\ell)=1 < 2 = f(\ell)$ and never flips, so $L_2 \subseteq O_0$ for any conversion set $O_0$. Every $\ell \in L_1$ has unique neighbour $c$ and $f(\ell)=1$, so $c_{t+1}(\ell) = c_t(c)$ for every $t \ge 0$.
+
+Let $c_0 \to c_1 \to \dots \to c_T = \mathbf{1}$ be a converging trajectory with $T \ge 1$ minimal (so $c_{T-1} \ne \mathbf{1}$).
+\begin{itemize}
+\item \emph{Case $T = 1$:} If $c_0(c) = 0$, then $c_1(\ell) = 0$ for all $\ell \in L_1$, forcing $L_1 = \emptyset$ and $|O_0| \ge |L_2| = n - 1$. If $c_0(c) = 1$, then $c$ stays $1$, so $|Z_0| \le f(c) - 1 \le 1$, giving $|O_0| \ge n - 1$.
+\item \emph{Case $T \ge 2$:} If $L_1 = \emptyset$, then $|O_0| \ge |L_2| = n - 1$. Otherwise $L_1 \ne \emptyset$, and $c_T(\ell) = c_{T-1}(c) = 1$ forces $c_{T-1}(c) = 1$. Since $c_{T-1} \ne \mathbf{1}$ and $L_2 \cup \{c\} \subseteq O_{T-1}$, some $\ell \in L_1$ has $c_{T-1}(\ell) = 0$. Since $c_{T-1}(\ell') = c_{T-2}(c)$ for all $\ell' \in L_1$, we obtain $c_{T-2}(c) = 0$ and $L_1 \subseteq Z_{T-1}$. Because $c_{T-1}(c)=1$ stays $1$ at step $T-1 \to T$, we must have $|L_1| \le f(c) - 1 \le 1$, hence $|L_1| = 1$ and $f(c) = 2$. Then $|L_2| = n - 2$ and $|O_0| \ge |L_2| = n - 2$.
+\end{itemize}
+Conversely, when $f(c)=2$ and $|L_1|=1$ (so $|L_2| = n - 2 \ge 2$), $O_0 = L_2$ converts $S_n$ in two rounds: at $t=1$, $c$ sees $|L_2| \ge 2$ ones and flips to $1$ while $\ell_1 \in L_1$ copies $c_0(c)=0$; at $t=2$, $c$ sees only one zero ($\ell_1$) and stays $1$ while $\ell_1$ copies $c_1(c)=1$.
+\end{proof}
+
+\section{Remaining Open Questions}
+\begin{enumerate}
+\item Characterize all pairs $(T,f)$ with $T$ a tree and $f: V(T) \to \{1,2\}$ achieving $r_f(T) = \lceil n/2 \rceil$ (extending Turau's Theorems~5 and~6 from paths to trees).
+\item Determine the computational complexity of deciding $r_f(T) \le k$ for trees $T$ with $f: V(T) \to \{1,2\}$.
+\end{enumerate}
+
+\end{document}
